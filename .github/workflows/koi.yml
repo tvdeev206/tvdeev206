@@ -1,26 +1,51 @@
- name: Generate Git Koi
- on:
-      schedule:
-        - cron: "0 0 * * *"
-      workflow_dispatch: # Allows manual trigger from the GitHub Actions tab
+name: Generate Git Koi
 
- jobs:
-      koi:
-        runs-on: ubuntu-latest
-        permissions:
-          contents: write
-        steps:
-          - name: Checkout repository
-            uses: actions/checkout@v4
+on:
+  schedule:
+    # Runs daily shortly after midnight UTC so the koi reflects the day that just ended
+    - cron: "10 0 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/koi.yml"
 
-          - name: Generate Koi GIF
-            uses: yalongwastaken/git-koi@main
-            with:
-              github_token: ${{ secrets.GITHUB_TOKEN }}
+permissions:
+  contents: write
 
-          - name: Commit and push koi GIF
-            run: |
-              git config --global user.name "github-actions[bot]"
-              git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add .
-              git diff --quiet && git diff --cached --quiet || (git commit -m "chore: tend the koi" && git push)
+concurrency:
+  group: koi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  koi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 10
+
+      - name: Generate Koi GIF
+        uses: yalongwastaken/git-koi@v1
+        with:
+          # Body options: white, black, asagi, tea, gold, platinum
+          body: white
+          output-dir: koi
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit and push koi GIF
+        shell: bash
+        run: |
+          git add koi
+          if git diff --cached --quiet; then
+            echo "The koi is unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: tend the koi"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && break
+            sleep 3
+          done

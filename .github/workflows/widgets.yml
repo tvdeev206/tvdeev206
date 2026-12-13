@@ -1,0 +1,91 @@
+name: Generate Profile Widgets
+
+on:
+  schedule:
+    # Runs 20 minutes after Generate Git Koi so daily pushes never overlap
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/widgets.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: widgets-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  widgets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 10
+
+      - name: Ensure assets directory exists
+        shell: bash
+        run: mkdir -p assets
+
+      - name: Generate contribution snake (light & dark)
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            assets/snake-light.svg?palette=github-light
+            assets/snake-dark.svg?palette=github-dark
+
+      - name: Generate GitHub stats card (light)
+        uses: stats-organization/github-readme-stats-action@v2.1.0
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&hide_border=true&disable_animations=true&bg_color=00000000&title_color=0969da&text_color=1f2328&icon_color=0969da&ring_color=0969da&rank_icon=github&card_width=420
+          path: assets/stats-light.svg
+          core_version: 2.2.0
+          fail_on_error: "true"
+
+      - name: Generate GitHub stats card (dark)
+        uses: stats-organization/github-readme-stats-action@v2.1.0
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&hide_border=true&disable_animations=true&bg_color=00000000&title_color=58a6ff&text_color=c9d1d9&icon_color=58a6ff&ring_color=58a6ff&rank_icon=github&card_width=420
+          path: assets/stats-dark.svg
+          core_version: 2.2.0
+          fail_on_error: "true"
+
+      - name: Generate top languages card (light)
+        uses: stats-organization/github-readme-stats-action@v2.1.0
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=6&hide_border=true&disable_animations=true&bg_color=00000000&title_color=0969da&text_color=1f2328&icon_color=0969da&card_width=420
+          path: assets/langs-light.svg
+          core_version: 2.2.0
+          fail_on_error: "true"
+
+      - name: Generate top languages card (dark)
+        uses: stats-organization/github-readme-stats-action@v2.1.0
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=6&hide_border=true&disable_animations=true&bg_color=00000000&title_color=58a6ff&text_color=c9d1d9&icon_color=58a6ff&card_width=420
+          path: assets/langs-dark.svg
+          core_version: 2.2.0
+          fail_on_error: "true"
+
+      - name: Commit and push widgets
+        shell: bash
+        run: |
+          git add assets
+          if git diff --cached --quiet; then
+            echo "Widgets are unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: update profile widgets"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && break
+            sleep 3
+          done
