@@ -1,6 +1,8 @@
 <div align="center">
 
-## Hi there, I'm Tran Duc 👋
+<img src="./assets/luminance-banner.svg" width="100%" alt="Tran Duc" />
+
+<br />
 
 *Currently a student at **University of Science, VNU-HCM (HCMUS)***  
 *"a kid trying to become outstandin'"*
@@ -46,14 +48,5 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/langs-dark.svg" />
     <img src="./assets/langs-light.svg" width="48%" alt="Top Languages" />
-  </picture>
-</div>
-
-<br />
-
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/snake-dark.svg" />
-    <img src="./assets/snake-light.svg" width="100%" alt="Contribution Snake" />
   </picture>
 </div>

@@ -30,14 +30,6 @@ jobs:
         shell: bash
         run: mkdir -p assets
 
-      - name: Generate contribution snake (light & dark)
-        uses: Platane/snk/svg-only@v3
-        with:
-          github_user_name: ${{ github.repository_owner }}
-          outputs: |
-            assets/snake-light.svg?palette=github-light
-            assets/snake-dark.svg?palette=github-dark
-
       - name: Generate GitHub stats card (light)
         uses: stats-organization/github-readme-stats-action@v2.1.0
         with:
